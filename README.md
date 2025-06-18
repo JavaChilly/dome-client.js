@@ -1,22 +1,92 @@
 dome-client.js
 ==============
 
-A socket.io / websocket based MOO & MUD client written in node.
+This application is an open source socket.io / browser-based MUD/MOO client with SSL support and an integrated local editor that works out of the box with most MOO/MUD servers. It was designed for LambdaMOO / ToastStunt, but that doesn't stop it working for other games.
 
-## About
-
-This is designed for games to provide to their players. Requires no flash. Requires no java plugin. Connections from end user's browser to the server occur via web socket to the node web application, which manages socket connections to the moo itself.
+This is designed for games to provide to their players. Requires no flash. Requires no java plugin. Connections from end user's browser to the server occur via web socket to the node web application, which manages socket connections to the game itself.
 
 ## Check it out online
 You can see a version of this running that will connect to whatever game you want here: https://pubclient.sindome.org/
 
 You are free to use that public client as much as you want! In fact, it's the default client for connecting to games on http://www.mudverse.com/
 
+## Requirements
+
+1. nodejs (22+ recommended but may run on earlier versions)
+2. npm
+
+## Installation
+
+* Run `npm install` to fetch the required node modules. You may need to run this as root.
+* Copy `.env-example` to `.env` and modify it to your liking
+* create log directory: sudo mkdir /var/log/dome-client
+* sudo chmod 777 /var/log/dome-client
+* create log file: sudo touch /var/log/dome-client/dome-client.js.log
+
+## Starting the Server in Debug Mode
+* `./debug.sh` or `sudo ./debug.sh`
+
+## Starting the server in production mode as root
+1. sudo nohup ./run.sh &
+
+## Dealing with Port 80 and Root
+If you want to use port 80 you need to run your node application as root or you need to allow node access to that port, which it doesn't seem to have out of the box. You can find more information on how to accomplish this here: https://stackoverflow.com/questions/413807/is-there-a-way-for-non-root-processes-to-bind-to-privileged-ports-on-linux
+
+Below are also instructions for doing it on Ubuntu.
+
+### Ubuntu Instructions
+1. sudo setcap cap_net_bind_service=+ep `readlink -f \`which node\`` <-- this allows node to open on port 80
+2. sudo chown ubuntu:ubuntu css <- this allows node to write in the /public/css folder
+
 ## Features
+* Connect to any MUD game that supports telnet/terminal connections
+* Public / Private configuration, you can set the client to allow connections to any games (specified by user) or lock your dome-client to a specific game
+* The client runs in the browser, meaning your players don't have to download anything
+* Support for SSL connections
+* Support for locally hosted command hints. Type a few characters and Command Hints will popup, specific to your role in Sindome (guests, players and staff). Forgetting a command doesn't have to be so frustrating for experienced players and new players can find commands much easier than ever.
+* We Remember Input For You, Wholesale. Some telnet clients remember your commands as you play. Unfortunately, as soon as you close the program, all that history is gone. Our Webclient remembers the last 2000 commands you've entered. Browser crash? Power failure? No problem, we use HTML 5's local storage API and (once again) your modern web browser to keep those commands as long as you want us to.
+* Lucid Logging. Full Color. Every time you disconnect from the game, you're giving an option to save your experience as an HTML-based log file. This keeps the full context of what you said and what you witnessed. Every color we support is preserved exactly as it was.
+* Local Editing of files / properties / verbs. If you're connected to a MOO and you set @edit-options +local you should be able to edit verbs in the local edtior. The game you're using can actually ship any text to the local editor and a command that it should execute upon 'save'. Double click the screen to pause / unpause the scroll
+* Object Number & Corified Reference selection on click (for easy copy and paste)
 
-### Run a public client that connects to any game OR a private client that connects only to yours
+## Passthrough Identification of Player IP/Hostname
+Running a webclient can be fun, but you may also be concerned about providing one that does not identify the player who is using it by their IP, since the IP that would show as connecting to the game would be the IP of the webclient server. That can be handled by the game. If you game sends the text: '#$# dome-client-user' the webclient running for the player will send @dome-client-user <IP or hostname>.
 
-It's really straight forward, just set the connectAnywhere option to true or false in the configuration! You can let your dome-client connect to any game, or you can lock it in to your own.
+## Client Options
+You can set client options on the client options page, but you can also use @client-options at any time to set various client options.
+
+## Keyboard Shortcuts
+
+### In the Main Window
+* end: pause/unpause the scroll
+* home: return focus to input area
+* insert: open a window to send a command to the game without touching current text in input area
+
+### In the Code editor
+* control|command + 1 will turn on VIM mode and keybindings (acejs)
+* control|command + 0 will turn off VIM mode
+* control|command + s will send the current code/text to the game, same as if you hit the save button
+
+## Local Modal Editing
+This feature allows you to edit files locally in a modal window. The window has MOO Syntax highlighting and uses the [Ace editor](https://ace.c9.io/) which is excellent and can be extended pretty easily if you want to add things like VIM support or custom macros. The syntax for doing local modal editing is something like this:
+```
+`@edit obj:verb`
+```
+Or, for a property:
+```
+`@edit obj.prop`
+
+On most LambdaMOO servers you can `@edit-options +local` and this feature will 'just work'. If your game doesn't support that, the code / instructions for adding Local Editing can be found here: https://github.com/SevenEcks/lambda-moo-programming/blob/master/code/LocalEditing.md
+```
+
+### Command Hints Customization
+
+The code comes bundled with a set of command hints that are common to many MOO's, but every game is different. If you want to customize the command hints it's easy. Just edit config/ac/player.txt and add/remove whatever command hints you want. When a player starts typing a command, the web client will pop up an overlay that shows possible commands, and lets them use up/down arrows + enter to autocomplete! There is also built in support for config/ac/guest.txt to handle guest players.
+
+## Linting
+If you want a lint a file you need npx because that's the only way I got it to work. If you want to come up with a better linting solution for this code, I am open to pull requests!
+
+npx eslint <file>
 
 ### No Software Required For Your Players
 
@@ -33,70 +103,3 @@ Some telnet clients remember your commands as you play. Unfortunately, as soon a
 ### Lucid Logging. Full Color.
 
 Every time you disconnect from the game, you're giving an option to save your experience as an HTML-based log file. This keeps the full context of what you said and what you witnessed. Every color we support is preserved exactly as it was.
-
-### Staff Tested
-
-Our Webclient isn't just built for players. We manage our game [Sindome](https://www.sindome.org) using the Webclient every day. One of the most powerful features for the staff is the Webclient's popup editor that lets us edit object properties and commands. This makes it much easier for us to draft notes on your roleplaying, review your history, write new features and understand whats going on in the inner workings of the game.
-
-### Other Features:
-
-* Connect to any MUD game that supports telnet/terminal connections
-* Public / Private configuration, you can set the client to allow connections to any games (specified by user) or
-* Lock your dome-client to a specific game
-* Works on iPad / iPhone /Android well enough to check in when you're away from your computer
-* Utilizes Socket.io for Websockets
-* Full xterm256 color support
-* Standard ANSI color support
-* VMOO / Modal Style editor for code/properties/whatever
-* Logging support - Download a Log of your session!
-* Scroll Pausing/Resuming (double click the screen or hit the pause/resume scroll button)
-
-## Installation
-
-1. Clone the repo & run `npm install` to fetch the required node modules.
-2. Run `sudo npm install -g forever` to install the server nanny, which should restart the client if it dies.
-3. Edit `config/default.js` to include your game's information
-  * **mode** [ *production* / *debug* ] - this mostly determines the amount of debug you will see
-  * **port** - where this node app will run  
-    	If you want to use a standard port like 80 or 443, you must run our `./run.sh` and `./debug.sh` scripts as root. Instead, you can run on a higher port and proxy through a web server like NGINX or Apache.
-  * **socketUrl** - where your browser will look for the fancy websocket that node will serve. If you're running this on your own computer, set socketUrl to `'http://localhost:5555'`. This is the url of your dome-client.js server. 
-    * **ip** - optional support if you have more than one ip
-  * The MOO section controls where the client will connect. (this isn't designed to connect to a bunch of different games yet)
-4. Start the server in debug mode: `./debug.sh` 
-
-## Public / Private Dome Client
-If you want your dome client to connect to ONLY your game, you should open default.js and edit the 'connectAnywhere' line to be:
-```
-'connectAnywhere': false,
-```
-If you're fine with users connecting with your dome-client to anywhere, just leave that option as it is.
-
-## Local Modal Editing
-This feature allows you to edit files locally in a modal window. The window has MOO Syntax highlighting and uses the [Ace editor](https://ace.c9.io/) which is excellent and can be extended pretty easily if you want to add things like VIM support or custom macros. The syntax for doing local modal editing is something like this:
-```
-@edit obj:verb
-```
-Or, for a property:
-```
-@edit obj.prop
-```
-
-If you would like to be able to edit code from the webclient in a modal window, you will need to modify your MOO to support this. The code / instructions for adding Local Editing can be found here: https://github.com/SevenEcks/lambda-moo-programming/blob/master/code/LocalEditing.md
-
-### Command Hints Customization
-
-The code comes bundled with a set of command hints that are common to many MOO's, but every game is different. If you want to customize the command hints it's easy. Just edit config/ac/player.txt and add/remove whatever command hints you want. When a player starts typing a command, the web client will pop up an overlay that shows possible commands, and lets them use up/down arrows + enter to autocomplete!
-
-## SSL
-SSL is supported, uncomment the config section, change the key,cert,ca according to your ssl key files.
-
-## Additional Configuration
-If you want to have multiple configuration files, you can do this by renaming default.js to UNIQUE_NAME.js else and then doing the following:
-```bash
-export NODE_ENV=UNIQUE_NAME
-```
-
-This will tell the app to use your alternate config file. Note that you should not include the file type in the NODE_ENV. 
-
-## Forever
-The instructions tell you to install forever. We actually prefer supervisor, but haven't updated this code to that yet.
