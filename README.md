@@ -1,3 +1,16 @@
+THIS REPO IS OLD AND HAS MOVED!
+
+The new location for the maintained version is: [https://github.com/SindomeCorp/dome-client](https://github.com/SindomeCorp/dome-client)
+
+
+
+
+
+
+
+
+
+
 dome-client.js
 ==============
 
